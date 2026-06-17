@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Hub</title>
+    <meta name="description" content="A modern and elegant dashboard for viewing and sharing the latest Google Cloud BigQuery release notes.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Styling -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-theme">
+    <!-- Background Elements -->
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <div class="app-container">
+        <!-- Sidebar / Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2005/svg">
+                        <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="url(#logoGrad)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                        <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <defs>
+                            <linearGradient id="logoGrad" x1="2" y1="2" x2="22" y2="12" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#3b82f6"/>
+                                <stop offset="1" stop-color="#8b5cf6"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <span class="brand-name">BigQuery</span>
+                    <span class="sub-brand">Release Notes</span>
+                </div>
+            </div>
+
+            <div class="title-section">
+                <h1>BigQuery Feed Hub</h1>
+                <p>Track updates, explore details, and share features directly on social media.</p>
+            </div>
+
+            <!-- Dashboard Stats & Controls -->
+            <div class="controls-panel">
+                <div class="search-box">
+                    <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="search-input" placeholder="Search release notes (e.g. Gemini, SQL)..." aria-label="Search release notes">
+                </div>
+
+                <div class="action-buttons">
+                    <button id="refresh-btn" class="btn btn-primary" title="Sync Latest Notes">
+                        <svg class="icon-refresh" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                        </svg>
+                        <span>Sync Notes</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Categories Tabs -->
+            <div class="category-tabs" id="category-tabs-container">
+                <button class="tab-btn active" data-category="all" id="tab-all">
+                    All <span class="badge" id="count-all">0</span>
+                </button>
+                <button class="tab-btn" data-category="Feature" id="tab-feature">
+                    Features <span class="badge badge-feature" id="count-feature">0</span>
+                </button>
+                <button class="tab-btn" data-category="Announcement" id="tab-announcement">
+                    Announcements <span class="badge badge-announcement" id="count-announcement">0</span>
+                </button>
+                <button class="tab-btn" data-category="Issue" id="tab-issue">
+                    Issues <span class="badge badge-issue" id="count-issue">0</span>
+                </button>
+                <button class="tab-btn" data-category="Update" id="tab-update">
+                    Updates <span class="badge badge-update" id="count-update">0</span>
+                </button>
+            </div>
+
+            <div class="last-updated-time">
+                Last Synced: <span id="last-sync-time">Never</span>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="app-main">
+            <!-- Loading State -->
+            <div class="state-container" id="loading-state">
+                <div class="loading-spinner"></div>
+                <p>Retrieving latest BigQuery release notes...</p>
+            </div>
+
+            <!-- Empty / Error State -->
+            <div class="state-container hidden" id="empty-state">
+                <div class="state-icon">🔍</div>
+                <h3>No notes found</h3>
+                <p>Try refining your search keyword or switching category tabs.</p>
+            </div>
+
+            <div class="state-container hidden" id="error-state">
+                <div class="state-icon">⚠️</div>
+                <h3>Failed to load feed</h3>
+                <p id="error-message">Could not fetch release notes from the Google Cloud feed.</p>
+                <button class="btn btn-secondary" id="retry-btn">Try Again</button>
+            </div>
+
+            <!-- Notes List -->
+            <div class="notes-feed" id="notes-feed">
+                <!-- Grouped by Date dynamic elements will go here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Tweet Composer Modal -->
+    <div class="modal-overlay hidden" id="tweet-modal">
+        <div class="modal-content glass-card">
+            <button class="modal-close" id="modal-close-btn" aria-label="Close modal">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+            
+            <h2 class="modal-title">Share on X / Twitter</h2>
+            <p class="modal-subtitle">Review and customize your tweet before posting.</p>
+            
+            <div class="tweet-composer-area">
+                <div class="tweet-user-preview">
+                    <div class="avatar-placeholder">X</div>
+                    <div class="user-meta">
+                        <span class="user-name">You</span>
+                        <span class="user-handle">@sharing_update</span>
+                    </div>
+                </div>
+                
+                <textarea id="tweet-textarea" rows="6" maxlength="280" placeholder="What's happening?"></textarea>
+                
+                <div class="tweet-meta-info">
+                    <span class="char-counter" id="char-counter">0 / 280</span>
+                </div>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="copy-tweet-btn">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <span>Copy Text</span>
+                </button>
+                <button class="btn btn-tweet" id="send-tweet-btn">
+                    <!-- Custom SVG representing X / Twitter Logo -->
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                    </svg>
+                    <span>Post to X</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="toast hidden" id="toast">
+        <span class="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <!-- Script -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
